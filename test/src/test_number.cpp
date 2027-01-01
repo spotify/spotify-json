@@ -122,6 +122,15 @@ BOOST_AUTO_TEST_CASE(json_codec_number_should_not_decode_invalid_float_numbers) 
   test_decode_fail(number<double>(), "a");
   test_decode_fail(number<float>(), "NaN");
   test_decode_fail(number<float>(), "- 1.1");
+  // Non-JSON number forms must be rejected for float/double as well.
+  test_decode_fail(number<double>(), "+1");
+  test_decode_fail(number<double>(), ".5");
+  test_decode_fail(number<double>(), "01");
+  test_decode_fail(number<double>(), "1.");
+  test_decode_fail(number<float>(), "+1");
+  test_decode_fail(number<float>(), ".5");
+  test_decode_fail(number<float>(), "01");
+  test_decode_fail(number<float>(), "1.");
 }
 
 /*

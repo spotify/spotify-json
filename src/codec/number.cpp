@@ -23,6 +23,55 @@ namespace spotify {
 namespace json {
 namespace detail {
 
+namespace {
+
+// Validate the JSON number grammar (RFC 8259 section 6) and return the
+// length of the number, or 0 if the input does not start with a valid
+// JSON number. The double-conversion parser also accepts forms such as
+// "+1", ".5", "01" and "1.", which are not valid JSON.
+int json_number_length(const char *begin, const char *end) {
+  const char *p = begin;
+  if (p != end && *p == '-') {
+    ++p;
+  }
+  if (p == end) {
+    return 0;
+  }
+  if (*p == '0') {
+    ++p;
+  } else if (*p >= '1' && *p <= '9') {
+    while (p != end && *p >= '0' && *p <= '9') {
+      ++p;
+    }
+  } else {
+    return 0;
+  }
+  if (p != end && *p == '.') {
+    ++p;
+    if (p == end || *p < '0' || *p > '9') {
+      return 0;
+    }
+    while (p != end && *p >= '0' && *p <= '9') {
+      ++p;
+    }
+  }
+  if (p != end && (*p == 'e' || *p == 'E')) {
+    ++p;
+    if (p != end && (*p == '+' || *p == '-')) {
+      ++p;
+    }
+    if (p == end || *p < '0' || *p > '9') {
+      return 0;
+    }
+    while (p != end && *p >= '0' && *p <= '9') {
+      ++p;
+    }
+  }
+  return static_cast<int>(p - begin);
+}
+
+}  // namespace
+
 float decode_float(decode_context &context) {
   using atod_converter = double_conversion::StringToDoubleConverter;
   static const atod_converter converter(
@@ -32,8 +81,9 @@ float decode_float(decode_context &context) {
       nullptr,
       nullptr);
 
+  auto remaining = json_number_length(context.position, context.end);
+  fail_if(context, remaining == 0, "Invalid floating point number");
   int bytes_read = 0;
-  auto remaining = static_cast<int>(context.end - context.position);
   auto result = converter.StringToFloat(context.position, remaining, &bytes_read);
   fail_if(context, std::isnan(result), "Invalid floating point number");
   skip_unchecked_n(context, bytes_read);
@@ -49,8 +99,9 @@ double decode_double(decode_context &context) {
       nullptr,
       nullptr);
 
+  auto remaining = json_number_length(context.position, context.end);
+  fail_if(context, remaining == 0, "Invalid floating point number");
   int bytes_read = 0;
-  auto remaining = static_cast<int>(context.end - context.position);
   auto result = converter.StringToDouble(context.position, remaining, &bytes_read);
   fail_if(context, std::isnan(result), "Invalid floating point number");
   skip_unchecked_n(context, bytes_read);
