@@ -138,12 +138,14 @@ void decode_escape(decode_context &context, std::string &out) {
 }
 
 string_t::object_type decode_escaped_string(decode_context &context, const char *begin) {
+  detail::fail_if_control_characters(context, begin, context.position - 1);
   std::string unescaped(begin, context.position - 1);
   decode_escape(context, unescaped);
 
   while (json_likely(context.remaining())) {
     const auto begin_simple = context.position;
     detail::skip_any_simple_characters(context);
+    detail::fail_if_control_characters(context, begin_simple, context.position);
     unescaped.append(begin_simple, context.position);
 
     switch (detail::next(context, "Unterminated string")) {
@@ -161,7 +163,9 @@ string_t::object_type decode_string(decode_context &context) {
   detail::skip_any_simple_characters(context);
 
   switch (detail::next(context, "Unterminated string")) {
-    case '"': return std::string(begin_simple, context.position - 1);
+    case '"':
+      detail::fail_if_control_characters(context, begin_simple, context.position - 1);
+      return std::string(begin_simple, context.position - 1);
     case '\\': return decode_escaped_string(context, begin_simple);
     default: json_unreachable();
   }

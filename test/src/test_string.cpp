@@ -267,6 +267,14 @@ BOOST_AUTO_TEST_CASE(json_codec_string_should_not_decode_incomplete_low_surrogat
   string_parse_fail("\"\\ud83d\\udc9\"");
 }
 
+BOOST_AUTO_TEST_CASE(json_codec_string_should_not_decode_unescaped_control_characters) {
+  // RFC 8259 section 7: control characters U+0000 through U+001F must be escaped.
+  string_parse_fail("\"\x01\"");
+  string_parse_fail("\"a\nb\"");
+  string_parse_fail("\"\\n\x01\"");
+  BOOST_CHECK_EQUAL(string_parse("\"\\u0001\\n\""), "\x01\n");
+}
+
 BOOST_AUTO_TEST_CASE(json_codec_string_should_not_decode_invalid_escaped_characters) {
   string_parse_fail("\"\\q\"");  // \q is not a valid escape sequence
 }

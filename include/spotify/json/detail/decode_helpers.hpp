@@ -57,6 +57,23 @@ json_force_inline void require_bytes(const decode_context &context) {
   require_bytes<num_required_bytes>(context, "Unexpected end of input");
 }
 
+/**
+ * Fail if the range [begin, end) contains an unescaped control character
+ * (U+0000 through U+001F), which RFC 8259 section 7 forbids in strings.
+ */
+json_force_inline void fail_if_control_characters(
+    const decode_context &context,
+    const char *begin,
+    const char *end) {
+  for (const char *p = begin; p < end; ++p) {
+    fail_if(
+        context,
+        static_cast<unsigned char>(*p) < 0x20,
+        "Unescaped control character in string",
+        p - context.position);
+  }
+}
+
 json_force_inline char peek_unchecked(const decode_context &context) {
   return *context.position;
 }
