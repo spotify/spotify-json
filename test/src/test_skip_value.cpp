@@ -42,6 +42,8 @@ void verify_skip_value(const std::string &json, const size_t extra = 0) {
 BOOST_AUTO_TEST_CASE(json_skip_value_string) {
   verify_skip_value("\"\"");
   verify_skip_value("\"abc\"");
+  verify_skip_fail("\"\x01\"");
+  verify_skip_fail("\"a\nb\"");
   verify_skip_value(u8"\"\u9E21\"");
 }
 

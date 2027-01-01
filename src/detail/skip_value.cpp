@@ -63,7 +63,9 @@ void skip_string(decode_context &context) {
   skip_1(context, '"');
 
   while (json_likely(context.remaining())) {
+    const auto begin_simple = context.position;
     detail::skip_any_simple_characters(context);
+    detail::fail_if_control_characters(context, begin_simple, context.position);
     switch (next(context, "Unterminated string")) {
       case '"': return;
       case '\\': skip_escape(context); break;
